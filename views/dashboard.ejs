@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - Mind Mirror</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="logo">🪞 Mind Mirror</div>
+    <ul class="nav-links">
+      <li><a href="/">Home</a></li>
+      <li><a href="/logout">Logout</a></li>
+    </ul>
+  </nav>
+
+  <!-- Dashboard Header -->
+  <header class="dashboard-header">
+    <h1>Welcome, <%= user.name %> 👋</h1>
+    <p>Track your moods and gain insights into your mental health journey.</p>
+  </header>
+
+  <!-- Mood Entry Form -->
+  <section class="form-section">
+    <div class="form-container">
+      <h2>Add Mood Entry</h2>
+      <form id="moodForm" action="/entries" method="POST">
+        <div class="form-group">
+          <label for="date">Date</label>
+          <input type="date" id="date" name="date" required>
+        </div>
+        <div class="form-group">
+          <label for="mood">Mood</label>
+          <select id="mood" name="mood" required>
+            <option value="">-- Select Mood --</option>
+            <option value="Very Happy">Very Happy 😄</option>
+            <option value="Happy">Happy 🙂</option>
+            <option value="Neutral">Neutral 😐</option>
+            <option value="Sad">Sad 😢</option>
+            <option value="Very Sad">Very Sad 😭</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="note">Notes</label>
+          <textarea id="note" name="note" placeholder="Add your thoughts..."></textarea>
+        </div>
+        <button type="submit" class="btn primary">Add Mood</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Mood Insights Section -->
+<section class="insights-section">
+  <div class="insights-container" id="insightsBox" style="display: none;">
+    <h2>Mood Insights 🌱</h2>
+    <p id="insightText"></p>
+  </div>
+</section>
+
+
+  <!-- Mood Summary Cards -->
+  <section class="summary-cards">
+    <div class="card">
+      <h3>Total Entries</h3>
+      <p><%= entries.length %></p>
+    </div>
+    <div class="card">
+      <h3>Most Frequent Mood</h3>
+      <p>
+        <% 
+          let moods = {};
+          entries.forEach(e => moods[e.mood] = (moods[e.mood] || 0) + 1);
+          let frequentMood = Object.keys(moods).reduce((a,b)=> moods[a]>moods[b]?a:b, "—");
+        %>
+        <%= frequentMood %>
+      </p>
+       <% if (frequentMood === "Very Sad") { %>
+    <div class="counseling-alert">
+      <p>💙 We noticed that your frequent mood is <strong>Very Sad</strong>.  
+      You may benefit from professional support. Here are some resources:</p>
+      <ul>
+        <li><a href="https://www.mindsfoundation.org/" target="_blank">MINDS Foundation (India)</a></li>
+        <li><a href="https://www.nimh.nih.gov/health/find-help" target="_blank">NIMH – Find Help (US)</a></li>
+        <li><a href="https://findahelpline.com/" target="_blank">Find a Helpline (Global)</a></li>
+      </ul>
+      <p>🧑‍⚕️ Please consider reaching out — you’re not alone, and help is available.</p>
+    </div>
+  <% } %>
+    </div>
+  </section>
+
+  <!-- Mood Entries Table -->
+  <section class="entries-section">
+    <h2>Your Mood Entries</h2>
+    <% if (entries.length === 0) { %>
+      <p class="empty">No entries yet. Start by adding your first mood entry!</p>
+    <% } else { %>
+      <div class="entries-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Mood</th>
+              <th>Note</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% entries.forEach(entry => { %>
+            <tr class="mood-<%= entry.mood.replace(" ", "-").toLowerCase() %>">
+              <td><%= entry.date.toDateString() %></td>
+              <td><%= entry.mood %></td>
+              <td><%= entry.note || "—" %></td>
+              <td>
+                <form onsubmit="return confirm('Are you sure you want to delete this entry?');" action="/entries/<%= entry._id %>/delete" method="POST">
+                  <button class="btn danger">Delete</button>
+                </form>
+              </td>
+            </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </section>
+
+  <!-- Mood Chart -->
+  <section class="chart-section">
+    <h2>Mood Trend (Last 7 Entries)</h2>
+    <canvas id="moodChart" width="600" height="300"></canvas>
+  </section>
+
+  <!-- Footer -->
+  <%- include('includes/footer') %>
+
+  <!-- Scripts -->
+  <script>
+    // Chart.js mood trend
+    const ctx = document.getElementById('moodChart').getContext('2d');
+    const labels = <%- JSON.stringify(entries.map(e => e.date.toDateString())) %>;
+    const data = <%- JSON.stringify(entries.map(e => {
+      switch(e.mood){
+        case "Very Happy": return 5;
+        case "Happy": return 4;
+        case "Neutral": return 3;
+        case "Sad": return 2;
+        case "Very Sad": return 1;
+        default: return 0;
+      }
+    })) %>;
+
+    new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: labels,
+        datasets: [{
+          label: 'Mood Level',
+          data: data,
+          borderColor: 'rgba(76,110,245,1)',
+          backgroundColor: 'rgba(76,110,245,0.2)',
+          fill: true,
+          tension: 0.3,
+          pointRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { display: false },
+        },
+        scales: {
+          y: { min: 0, max: 5, ticks: { stepSize: 1 } }
+        }
+      }
+    });
+
+
+
+
+    // Mood Insights Logic
+const moodSelect = document.getElementById("mood");
+const moodForm = document.getElementById("moodForm");
+const insightsBox = document.getElementById("insightsBox");
+const insightText = document.getElementById("insightText");
+
+// Mood tips data
+const moodTips = {
+  "Very Happy": [
+    "🧘 Practice gratitude journaling to lock in your positivity.",
+    "💡 Share your good mood — compliment someone today!",
+    "🥗 Keep your energy balanced with healthy meals and hydration.",
+    "🎶 Create a 'Happy Playlist' to sustain this vibe.",
+    "🌳 Go outside and enjoy nature to amplify your joy."
+  ],
+  "Happy": [
+    "🧘 Try a 5-minute breathing meditation to maintain balance.",
+    "🚶 Take a short walk to keep your energy flowing.",
+    "🥑 Eat a balanced meal with proteins and greens.",
+    "📖 Read something uplifting to nurture your positivity.",
+    "🤝 Stay connected — call a friend or loved one."
+  ],
+  "Neutral": [
+    "⚖️ Reflect on 3 small wins from the past week.",
+    "🧘 Do a 10-minute yoga or stretch session.",
+    "🚶 A quick outdoor walk can brighten your day.",
+    "🎨 Try something creative (drawing, music, cooking).",
+    "☕ Treat yourself to a mindful coffee/tea break."
+  ],
+  "Sad": [
+    "💬 Talk to a close friend — connection helps reduce sadness.",
+    "🧘 Practice grounding: name 5 things you can see around you.",
+    "🥗 Eat mood-boosting foods like nuts, fish, or dark chocolate.",
+    "📖 Journal your feelings to release emotional weight.",
+    "🌞 Get some sunlight to naturally improve your mood."
+  ],
+  "Very Sad": [
+    "💬 Reach out for support — you don’t have to carry it alone.",
+    "🧘 Try guided meditation or calming music before sleep.",
+    "🥦 Eat nourishing comfort foods, avoid excess sugar.",
+    "🛌 Prioritize rest — give yourself permission to recharge.",
+    "🌳 Step outside for fresh air, even if it’s just 5 minutes."
+  ]
+};
+
+
+// Show insights after submitting mood
+ moodForm.addEventListener("submit", () => {
+    const selectedMood = moodSelect.value;
+    if (selectedMood) {
+      localStorage.setItem("lastMood", selectedMood);
+    }
+  });
+
+  // 2️⃣ On page load, check if there is a last mood → show insights
+  window.addEventListener("DOMContentLoaded", () => {
+    const lastMood = localStorage.getItem("lastMood");
+    if (lastMood && moodTips[lastMood]) {
+      insightText.textContent = moodTips[lastMood].join(" ");
+      insightsBox.style.display = "block";
+    }
+  });
+
+
+
+  </script>
+</body>
+</html>

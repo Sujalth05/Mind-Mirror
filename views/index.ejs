@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mind Mirror - Track Your Mood</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="logo">🪞 Mind Mirror</div>
+    <ul class="nav-links">
+
+      <% if (user) { %>
+        <li><a href="/dashboard">Dashboard</a></li>
+        <li><a href="/logout">Logout</a></li>
+        
+      <% } else { %>
+        <li><a href="/login">Login</a></li>
+        <li><a href="/register">Register</a></li>
+        
+      <% } %>
+      <li><a href="/blog">Blog</a></li>
+    </ul>
+  </nav>
+
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="hero-content">
+      <h1>Reflect. Understand. Grow.</h1>
+      <p>Mind Mirror helps you track your moods and gain insights into your mental health journey.</p>
+      <% if (!user) { %>
+        <div class="hero-buttons">
+          <a href="/register" class="btn primary">Get Started</a>
+          <a href="/login" class="btn secondary">Login</a>
+        </div>
+      <% } else { %>
+        <a href="/dashboard" class="btn primary">Go to Dashboard</a>
+      <% } %>
+    </div>
+  </section>
+
+  <!-- Features Section -->
+  <section class="features">
+    <h2>Why Mind Mirror?</h2>
+    <div class="feature-grid">
+      <div class="feature-card">
+        <h3>🌙 Mood Tracking</h3>
+        <p>Log your daily moods and reflect on your emotions with ease.</p>
+      </div>
+      <div class="feature-card">
+        <h3>📊 Insights</h3>
+        <p>Visualize your mood patterns to better understand your mental health.</p>
+      </div>
+      <div class="feature-card">
+        <h3>🤝 Community Project</h3>
+        <p>Join a growing initiative to spread mental health awareness.</p>
+      </div>
+    </div>
+  </section>
+
+  <%- include('includes/footer') %>

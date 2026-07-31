@@ -1,0 +1,6 @@
+<form action="/reset/<%= token %>" method="POST">
+  <input type="password" name="password" placeholder="New password" required>
+  <button type="submit">Reset Password</button>
+  <% if (error) { %><p style="color:red;"><%= error %></p><% } %>
+  <% if (success) { %><p style="color:green;"><%= success %></p><% } %>
+</form>
